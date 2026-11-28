@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { createApp } from "../src/app.js";
+import { User } from "../src/models/User.js";
 
 process.env.NODE_ENV = "development";
 
@@ -96,4 +97,42 @@ test("registration rejects invalid input before writing to the database", async 
     success: false,
     message: "Name must be between 3 and 100 characters",
   });
+});
+
+test("registration creates an authenticated employee session", async () => {
+  const originalCreate = User.create;
+  const originalAccessSecret = process.env.JWT_ACCESS_SECRET;
+  const originalRefreshSecret = process.env.JWT_REFRESH_SECRET;
+  process.env.JWT_ACCESS_SECRET = "test-access-secret-that-is-at-least-32-bytes";
+  process.env.JWT_REFRESH_SECRET = "test-refresh-secret-that-is-at-least-32-bytes";
+  User.create = async ({ fullName, email }) => ({
+    _id: "507f1f77bcf86cd799439011",
+    fullName,
+    email,
+    role: "employee",
+  });
+
+  try {
+    const response = await fetch(`${baseUrl}/api/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fullName: "Test Employee",
+        email: "employee@example.com",
+        password: "password123",
+      }),
+    });
+    const cookies = response.headers.get("set-cookie");
+
+    assert.equal(response.status, 201);
+    assert.equal((await response.json()).data.role, "employee");
+    assert.match(cookies, /accessToken=/);
+    assert.match(cookies, /refreshToken=/);
+  } finally {
+    User.create = originalCreate;
+    if (originalAccessSecret === undefined) delete process.env.JWT_ACCESS_SECRET;
+    else process.env.JWT_ACCESS_SECRET = originalAccessSecret;
+    if (originalRefreshSecret === undefined) delete process.env.JWT_REFRESH_SECRET;
+    else process.env.JWT_REFRESH_SECRET = originalRefreshSecret;
+  }
 });

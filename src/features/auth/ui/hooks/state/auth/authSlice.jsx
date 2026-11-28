@@ -62,9 +62,12 @@ const authSlice = createSlice({
         state.isLoading = true;
         state.error = null;
       })
-      .addCase(registerEmployee.fulfilled, (state) => {
+      .addCase(registerEmployee.fulfilled, (state, action) => {
         state.isLoading = false;
+        const employee = getEmployeeFromAuthPayload(action.payload);
+        state.employee = employee;
         state.error = null;
+        saveEmployee(employee);
       })
       .addCase(registerEmployee.rejected, (state, action) => {
         state.isLoading = false;

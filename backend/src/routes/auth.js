@@ -83,10 +83,11 @@ router.post("/register", authLimiter, async (req, res, next) => {
 
     const passwordHash = await bcrypt.hash(password, passwordHashRounds);
     const user = await User.create({ fullName, email, passwordHash, role: "employee" });
+    setAuthCookies(res, user._id);
 
     return res.status(201).json({
       success: true,
-      message: "Account created. Please sign in.",
+      message: "Account created",
       data: publicUser(user),
     });
   } catch (error) {

@@ -19,7 +19,7 @@ export const useAuth = () => {
     const resultAction = await dispatch(registerEmployee(data));
 
     if (registerEmployee.fulfilled.match(resultAction)) {
-      navigate("/");
+      navigate("/home");
     }
   };
 
